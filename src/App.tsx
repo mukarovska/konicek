@@ -1,11 +1,13 @@
 ﻿import { AnimatePresence } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionButtons } from "./components/ActionButtons";
 import { Header } from "./components/Header";
+import { MatchesScreen } from "./components/MatchesScreen";
 import { MatchModal } from "./components/MatchModal";
 import { OutOfHorses } from "./components/OutOfHorses";
 import { SwipeCard, type ExitDirection } from "./components/SwipeCard";
 import { horses, type Horse } from "./data/horses";
+import { matchedHorses } from "./lib/matches";
 import { loadState, saveState } from "./lib/storage";
 import { decide, remainingHorses, restart, type Decision } from "./lib/swipe";
 
@@ -13,6 +15,9 @@ export default function App() {
   const [state, setState] = useState(() => loadState());
   const [exitDirection, setExitDirection] = useState<ExitDirection>(1);
   const [matchedHorse, setMatchedHorse] = useState<Horse | null>(null);
+  const [view, setView] = useState<"swipe" | "matches">("swipe");
+  const matchesButtonRef = useRef<HTMLButtonElement>(null);
+  const returningFromMatches = useRef(false);
 
   const horse = remainingHorses(horses, state)[0];
 
@@ -28,9 +33,23 @@ export default function App() {
     if (result.isMatch) setMatchedHorse(horse);
   };
 
+  const showMatches = () => setView("matches");
+  const backToSwiping = () => {
+    returningFromMatches.current = true;
+    setView("swipe");
+  };
+
+  // Coming back from the matches list, focus lands where you left: the Shody button.
+  useEffect(() => {
+    if (view === "swipe" && returningFromMatches.current) {
+      returningFromMatches.current = false;
+      matchesButtonRef.current?.focus();
+    }
+  }, [view]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || matchedHorse) return;
+      if (event.repeat || matchedHorse || view !== "swipe") return;
       if (event.target instanceof HTMLElement && event.target.isContentEditable)
         return;
       if (event.key === "ArrowLeft") handleDecision("nope");
@@ -42,41 +61,59 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  const announcement = matchedHorse
-    ? `Je to shoda! Ty a ${matchedHorse.name} se máte rádi.`
-    : horse
-      ? `Na řadě je ${horse.name}, ${horse.breed}.`
-      : "Došli koně. Můžeš začít znovu.";
+  const announcement =
+    view === "matches"
+      ? ""
+      : matchedHorse
+        ? `Je to shoda! Ty a ${matchedHorse.name} se máte rádi.`
+        : horse
+          ? `Na řadě je ${horse.name}, ${horse.breed}.`
+          : "Došli koně. Můžeš začít znovu.";
 
   return (
     <div className="mx-auto flex h-dvh min-h-[36rem] w-full max-w-md flex-col gap-4 px-4 pt-4 pb-6">
-      <Header matchCount={state.matchIds.length} />
-      <main className="flex min-h-0 flex-1 flex-col gap-5">
-        <div className="relative min-h-0 flex-1">
-          {!horse && (
-            <OutOfHorses
-              matchCount={state.matchIds.length}
-              onRestart={() => setState(restart)}
-            />
-          )}
-          <AnimatePresence custom={exitDirection}>
+      {view === "matches" ? (
+        <main className="flex min-h-0 flex-1 flex-col">
+          <MatchesScreen
+            matches={matchedHorses(horses, state.matchIds)}
+            onBack={backToSwiping}
+          />
+        </main>
+      ) : (
+        <>
+          <Header
+            matchCount={state.matchIds.length}
+            onShowMatches={showMatches}
+            matchesButtonRef={matchesButtonRef}
+          />
+          <main className="flex min-h-0 flex-1 flex-col gap-5">
+            <div className="relative min-h-0 flex-1">
+              {!horse && (
+                <OutOfHorses
+                  matchCount={state.matchIds.length}
+                  onRestart={() => setState(restart)}
+                />
+              )}
+              <AnimatePresence custom={exitDirection}>
+                {horse && (
+                  <SwipeCard
+                    key={horse.id}
+                    horse={horse}
+                    onDecide={handleDecision}
+                  />
+                )}
+              </AnimatePresence>
+            </div>
             {horse && (
-              <SwipeCard
-                key={horse.id}
-                horse={horse}
-                onDecide={handleDecision}
+              <ActionButtons
+                horseName={horse.name}
+                onNope={() => handleDecision("nope")}
+                onLike={() => handleDecision("like")}
               />
             )}
-          </AnimatePresence>
-        </div>
-        {horse && (
-          <ActionButtons
-            horseName={horse.name}
-            onNope={() => handleDecision("nope")}
-            onLike={() => handleDecision("like")}
-          />
-        )}
-      </main>
+          </main>
+        </>
+      )}
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
