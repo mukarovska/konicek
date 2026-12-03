@@ -20,12 +20,20 @@ export function HorseCard({ horse }: HorseCardProps) {
       aria-labelledby={headingId}
       className="rounded-card bg-milk shadow-card ring-hay-200 motion-safe:animate-card-in flex min-h-0 flex-1 flex-col overflow-hidden ring-2"
     >
-      <div className="border-hay-400 bg-hay-100 relative min-h-40 flex-1 border-b-2 border-dashed">
+      <div className="border-hay-400 bg-hay-100 relative min-h-40 flex-1 overflow-hidden border-b-2 border-dashed">
+        {/* Blurred copy fills the letterbox so the contained photo never crops the horse. */}
+        <img
+          src={publicUrl(horse.photo)}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="absolute inset-0 h-full w-full scale-125 object-cover blur-2xl"
+        />
         <img
           src={publicUrl(horse.photo)}
           alt={`${horse.name}, ${horse.breed}`}
           draggable={false}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-contain"
         />
       </div>
 
