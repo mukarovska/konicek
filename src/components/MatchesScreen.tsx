@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Horse } from "../data/horses";
+import { publicUrl } from "../lib/assets";
 
 type MatchesScreenProps = {
   matches: Horse[];
@@ -57,7 +58,7 @@ export function MatchesScreen({ matches, onBack }: MatchesScreenProps) {
           {matches.map((horse) => (
             <li key={horse.id} className="flex flex-col items-center gap-2">
               <img
-                src={horse.photo}
+                src={publicUrl(horse.photo)}
                 alt=""
                 draggable={false}
                 className={`${circle} bg-hay-100 shadow-button border-rose-400 object-cover`}

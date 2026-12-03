@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { Horse } from "../data/horses";
+import { publicUrl } from "../lib/assets";
 
 type MatchModalProps = {
   horse: Horse;
@@ -59,7 +60,7 @@ export function MatchModal({ horse, onClose }: MatchModalProps) {
           </div>
           <div className={`${avatar} bg-hay-100 border-rose-500`}>
             <img
-              src={horse.photo}
+              src={publicUrl(horse.photo)}
               alt={horse.name}
               draggable={false}
               className="h-full w-full object-cover"

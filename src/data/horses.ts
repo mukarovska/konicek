@@ -10,7 +10,7 @@ export type Horse = {
   likesYou: boolean;
   bio: string;
   interests: string[];
-  /** Absolute public path, e.g. /kone/bara.svg */
+  /** Path in public/, e.g. /kone/bara.svg; render it through publicUrl(). */
   photo: string;
 };
 

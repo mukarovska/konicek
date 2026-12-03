@@ -1,4 +1,5 @@
 import type { Horse } from "../data/horses";
+import { publicUrl } from "../lib/assets";
 import { formatDistance, formatNumber } from "../lib/format";
 
 const tagColors = [
@@ -21,7 +22,7 @@ export function HorseCard({ horse }: HorseCardProps) {
     >
       <div className="border-hay-400 bg-hay-100 relative min-h-40 flex-1 border-b-2 border-dashed">
         <img
-          src={horse.photo}
+          src={publicUrl(horse.photo)}
           alt={`${horse.name}, ${horse.breed}`}
           draggable={false}
           className="absolute inset-0 h-full w-full object-cover"
