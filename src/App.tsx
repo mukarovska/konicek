@@ -18,6 +18,9 @@ export default function App() {
   const [view, setView] = useState<"swipe" | "matches">("swipe");
   const matchesButtonRef = useRef<HTMLButtonElement>(null);
   const returningFromMatches = useRef(false);
+  // While a decided card is flying away, the next one is barely visible:
+  // a double click or a second key press must not decide about it unseen.
+  const cardLeaving = useRef(false);
 
   const horse = remainingHorses(horses, state)[0];
 
@@ -26,14 +29,19 @@ export default function App() {
   }, [state]);
 
   const handleDecision = (decision: Decision) => {
-    if (!horse) return;
+    if (!horse || cardLeaving.current) return;
+    cardLeaving.current = true;
     const result = decide(state, horse, decision);
     setExitDirection(decision === "like" ? 1 : -1);
     setState(result.state);
     if (result.isMatch) setMatchedHorse(horse);
   };
 
-  const showMatches = () => setView("matches");
+  const showMatches = () => {
+    // The leaving card unmounts with the whole view, so its exit never completes.
+    cardLeaving.current = false;
+    setView("matches");
+  };
   const backToSwiping = () => {
     returningFromMatches.current = true;
     setView("swipe");
@@ -94,7 +102,10 @@ export default function App() {
                   onRestart={() => setState(restart)}
                 />
               )}
-              <AnimatePresence custom={exitDirection}>
+              <AnimatePresence
+                custom={exitDirection}
+                onExitComplete={() => (cardLeaving.current = false)}
+              >
                 {horse && (
                   <SwipeCard
                     key={horse.id}
